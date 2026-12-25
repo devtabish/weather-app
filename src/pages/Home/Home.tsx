@@ -1,19 +1,33 @@
 import { useRef, useState } from 'react'
+import ErrorBanner from './components/ErrorBanner'
+import LoadingSpinner from './components/LoadingSpinner'
 import SearchForm from './components/searchForm'
 import WeatherCard from './components/WeatherCard'
 import { fetchWeather, WeatherError } from './utils/weatherApi'
-import type { WeatherData } from './utils/weatherTypes'
+import type { WeatherData, WeatherErrorKind } from './utils/weatherTypes'
+
+type SearchError = { kind: WeatherErrorKind | 'unknown'; message: string }
+
+// Sirf wahi errors jin me dobara koshish karna samajhdari hai
+// Sirf wahi errors jin me dobara koshish karna samajhdari hai
+const isRetryable = (kind: SearchError['kind']) =>
+  kind === 'network' ||
+  kind === 'server' ||
+  kind === 'rate-limit' ||
+  kind === 'unknown'
 
 const Home = () => {
   const [weather, setWeather] = useState<WeatherData | null>(null)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<SearchError | null>(null)
   const [loading, setLoading] = useState(false)
   const requestId = useRef(0) // purana jawab naye jawab ko overwrite na kare
+  const lastCity = useRef('')
 
   const handleSearch = async (city: string) => {
+    lastCity.current = city
     const id = ++requestId.current
     setLoading(true)
-    setError('')
+    setError(null)
 
     try {
       const data = await fetchWeather(city)
@@ -24,8 +38,11 @@ const Home = () => {
       setWeather(null)
       setError(
         err instanceof WeatherError
-          ? err.message
-          : 'Something went wrong. Please try again',
+          ? { kind: err.kind, message: err.message }
+          : {
+              kind: 'unknown',
+              message: 'Something went wrong. Please try again',
+            },
       )
     } finally {
       if (id === requestId.current) setLoading(false)
@@ -36,12 +53,23 @@ const Home = () => {
     <section className='max-w-3xl mx-auto px-4 py-10'>
       <SearchForm loading={loading} onSearch={handleSearch} />
 
-      {/* Temporary: Step 6 me banner se badlega */}
-      {error && <p className='mt-4 text-red-600'>{error}</p>}
+      {loading && <LoadingSpinner />}
 
-      {weather && <WeatherCard weather={weather} />}
+      {!loading && error && (
+        <ErrorBanner
+          message={error.message}
+          onRetry={
+            isRetryable(error.kind)
+              ? () => handleSearch(lastCity.current)
+              : undefined
+          }
+          onDismiss={() => setError(null)}
+        />
+      )}
 
-      {!weather && !error && !loading && (
+      {!loading && weather && <WeatherCard weather={weather} />}
+
+      {!loading && !weather && !error && (
         <p className='mt-10 text-center text-gray-500'>
           Search for a city to see its current weather.
         </p>
