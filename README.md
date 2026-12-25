@@ -1,24 +1,22 @@
-# Task Planner
+# Weather App
 
-A productivity task planner built as Project 2 of my internship. It demonstrates state management, CRUD operations, input validation, and localStorage persistence.
+A weather forecast web app built as Project 1 of Week 2 of my web development internship. It fetches live data from the OpenWeather API and handles errors gracefully.
 
 **Live Demo:** [your-vercel-link]
-**Repository:** https://github.com/devtabish/task-planner
+**Repository:** https://github.com/devtabish/weather-app
 
 ## Features
 
-- Add tasks with validation (no empty entries, max 100 characters, no duplicates)
-- Input sanitization (HTML tags and control characters are removed)
-- Mark tasks as completed with a checkbox
-- Edit tasks inline (Enter to save, Esc to cancel)
-- Delete tasks
-- Filter badges: All, Pending, Completed, each with a live count
-- Tasks persist in the browser using localStorage
+- City search with a search button and the Enter key
+- Current temperature, feels-like, humidity and wind speed
+- Condition indicators for Clear, Clouds, Rain, Mist and Snow (emoji and a matching card background)
+- Loading spinner while data is being fetched
+- Error banners with a Retry button for network and server problems
 - Responsive layout, tested from 320px mobile to desktop
 
 ## Tech Stack
 
-React, TypeScript, Vite, Tailwind CSS, deployed on Vercel.
+React, TypeScript, Vite, Tailwind CSS, OpenWeather API, deployed on Vercel.
 
 ## Folder Structure
 
@@ -28,34 +26,45 @@ src/
 │   ├─ Header/MainNavbar.tsx
 │   └─ Footer/Footer.tsx
 ├─ pages/Home/
-│   ├─ Home.tsx                 State lives here (tasks, filter)
+│   ├─ Home.tsx                   State: weather, error, loading
 │   ├─ components/
-│   │   ├─ TaskForm.tsx         Add task form
-│   │   ├─ TaskList.tsx         Renders the list or an empty message
-│   │   ├─ TaskItem.tsx         Checkbox, inline edit, delete
-│   │   └─ FilterBadges.tsx     All / Pending / Completed
+│   │   ├─ SearchForm.tsx         Input and search button
+│   │   ├─ WeatherCard.tsx        Temperature, details, condition style
+│   │   ├─ ErrorBanner.tsx        Error message with Retry and dismiss
+│   │   └─ LoadingSpinner.tsx
 │   └─ utils/
-│       ├─ taskTypes.ts         Task and Filter types
-│       └─ validateTask.ts      Validation and sanitization
-├─ utils/useLocalStorage.ts     Custom hook for persistence
-└─ routes/, BaseLayout.tsx      Routing and page layout
+│       ├─ weatherApi.ts          fetchWeather (async/await, error handling)
+│       ├─ weatherTypes.ts        Types
+│       └─ conditionStyles.ts     Emoji and gradient for each condition
+├─ vite-env.d.ts                  Env variable types
+└─ routes/, BaseLayout.tsx        Routing and page layout
 ```
 
 ## How It Works
 
-- **State management:** All tasks live in `Home.tsx`. Child components receive data and callbacks as props (state lifting), so there is one source of truth.
-- **localStorage handling:** The `useLocalStorage` hook loads tasks on startup and saves them on every change. Corrupt or invalid stored data is detected with a type guard and replaced with an empty list instead of crashing the app.
-- **State syncing:** Filters, counts, and the visible list are derived from the single `tasks` array, so the UI can never go out of sync with the data.
-- **Validation and sanitization:** `validateTask` trims the text, strips HTML tags and control characters, and checks length and duplicates. The same function is used for adding and editing.
-- **Event handling:** Events use React's synthetic event system, which attaches listeners at the root and delegates them to components.
-- **Security:** Task text is rendered as plain text, which React escapes by default, and it is also sanitized before saving.
+- **Search:** The search box is a `<form>`, so clicking the button and pressing Enter both trigger the same `onSubmit` handler.
+- **API call:** `fetchWeather` uses `async/await` to call the OpenWeather current weather endpoint with metric units, then maps the response into a small `WeatherData` type.
+- **Defensive coding:** Input is trimmed, length-limited and cleaned before the request. The request has a 10 second timeout and is wrapped in `try/catch`. HTTP status codes (404, 401, 429, others) and unexpected response shapes each produce a clear, user-friendly message in an error banner.
+- **Race conditions:** A request id makes sure an older, slower response can never overwrite a newer search.
+- **Dynamic rendering:** The weather card is rendered from state. The condition (Rain, Clear, etc.) decides the emoji and background gradient.
+
+## Environment Variables
+
+Get a free key from [OpenWeather](https://openweathermap.org/api) and create a `.env` file in the project root:
+
+```
+VITE_WEATHER_API_KEY=your_openweather_key_here
+```
+
+`.env` is in `.gitignore` and is never committed. See `.env.example`.
 
 ## Run Locally
 
 ```bash
-git clone https://github.com/devtabish/task-planner.git
-cd task-planner
+git clone https://github.com/devtabish/weather-app.git
+cd weather-app
 npm install
+# create .env with your key, then:
 npm run dev
 ```
 
@@ -67,14 +76,14 @@ Work was done on the `dev` branch and merged into `main` after testing.
 
 ## Deployment
 
-Deployed on Vercel (Framework: Vite, Build: `npm run build`, Output: `dist`).
+Deployed on Vercel (Framework: Vite, Build: `npm run build`, Output: `dist`). The API key is set as the `VITE_WEATHER_API_KEY` environment variable in the Vercel project settings.
 
 ## Challenges and Learnings
 
-- [e.g. Compiled .js files from tsc were overriding .tsx files, fixed with noEmit in tsconfig]
-- [e.g. Learned state lifting and deriving UI from a single state]
-- [e.g. Fixed file name casing issues that break builds on Linux]
+- [e.g. A new OpenWeather API key took a while to activate and returned 401 at first]
+- [e.g. Learned to handle every failure case (network, 404, 401, 429) instead of only the happy path]
+- [e.g. Fixed TypeScript config issues (env types, lib target)]
 
 ## Screenshots
 
-[Add desktop, mobile, and filter view screenshots]
+[Add desktop, mobile, error banner and different weather conditions]
