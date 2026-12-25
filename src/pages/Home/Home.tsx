@@ -1,46 +1,51 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import SearchForm from './components/searchForm'
+import WeatherCard from './components/WeatherCard'
 import { fetchWeather, WeatherError } from './utils/weatherApi'
+import type { WeatherData } from './utils/weatherTypes'
 
 const Home = () => {
-  const [output, setOutput] = useState('Click a button')
+  const [weather, setWeather] = useState<WeatherData | null>(null)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  const requestId = useRef(0) // purana jawab naye jawab ko overwrite na kare
 
-  const run = async (city: string) => {
-    setOutput('Loading...')
+  const handleSearch = async (city: string) => {
+    const id = ++requestId.current
+    setLoading(true)
+    setError('')
+
     try {
       const data = await fetchWeather(city)
-      setOutput(JSON.stringify(data, null, 2))
+      if (id !== requestId.current) return
+      setWeather(data)
     } catch (err) {
-      setOutput(
+      if (id !== requestId.current) return
+      setWeather(null)
+      setError(
         err instanceof WeatherError
-          ? `ERROR (${err.kind}): ${err.message}`
-          : 'Unexpected error',
+          ? err.message
+          : 'Something went wrong. Please try again',
       )
+    } finally {
+      if (id === requestId.current) setLoading(false)
     }
   }
 
   return (
     <section className='max-w-3xl mx-auto px-4 py-10'>
-      <h2 className='text-2xl font-bold mb-4'>API test</h2>
-      <div className='flex flex-wrap gap-2'>
-        <button
-          onClick={() => run('Rawalpindi')}
-          className='px-3 py-2 bg-sky-700 text-white rounded'
-        >
-          Rawalpindi
-        </button>
-        <button
-          onClick={() => run('asdfghjkl')}
-          className='px-3 py-2 border rounded'
-        >
-          Invalid city
-        </button>
-        <button onClick={() => run('   ')} className='px-3 py-2 border rounded'>
-          Empty
-        </button>
-      </div>
-      <pre className='mt-4 p-4 bg-white rounded border text-sm whitespace-pre-wrap break-words'>
-        {output}
-      </pre>
+      <SearchForm loading={loading} onSearch={handleSearch} />
+
+      {/* Temporary: Step 6 me banner se badlega */}
+      {error && <p className='mt-4 text-red-600'>{error}</p>}
+
+      {weather && <WeatherCard weather={weather} />}
+
+      {!weather && !error && !loading && (
+        <p className='mt-10 text-center text-gray-500'>
+          Search for a city to see its current weather.
+        </p>
+      )}
     </section>
   )
 }
