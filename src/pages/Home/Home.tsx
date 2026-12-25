@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import SearchForm from './components/searchForm'
+import WeatherCard from './components/WeatherCard'
 import { fetchWeather, WeatherError } from './utils/weatherApi'
 import type { WeatherData } from './utils/weatherTypes'
 
@@ -38,11 +39,12 @@ const Home = () => {
       {/* Temporary: Step 6 me banner se badlega */}
       {error && <p className='mt-4 text-red-600'>{error}</p>}
 
-      {/* Temporary: Step 4 me weather card se badlega */}
-      {weather && (
-        <pre className='mt-4 p-4 bg-white rounded border text-sm whitespace-pre-wrap break-words'>
-          {JSON.stringify(weather, null, 2)}
-        </pre>
+      {weather && <WeatherCard weather={weather} />}
+
+      {!weather && !error && !loading && (
+        <p className='mt-10 text-center text-gray-500'>
+          Search for a city to see its current weather.
+        </p>
       )}
     </section>
   )
